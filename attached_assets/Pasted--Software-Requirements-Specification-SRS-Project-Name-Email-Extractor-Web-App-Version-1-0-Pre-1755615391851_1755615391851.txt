@@ -1,0 +1,156 @@
+📄 Software Requirements Specification (SRS)
+
+Project Name: Email Extractor Web App
+Version: 1.0
+Prepared by: [Your Name]
+Date: [Insert Date]
+
+1. Introduction
+1.1 Purpose
+
+The purpose of this project is to build a web-based tool that enables users to input one or more website domains, crawl those domains, extract publicly available email addresses, and display results in a structured and user-friendly interface.
+
+1.2 Scope
+
+Users provide one or multiple domain URLs.
+
+The system crawls the provided websites.
+
+Extracts email addresses found in the website content.
+
+Displays results in a clean, exportable table format (CSV, Excel).
+
+Supports real-time status updates (e.g., “Crawling in progress...”).
+
+Provides a secure and responsive user interface.
+
+2. System Design Overview
+2.1 Architecture
+
+Frontend: React.js / Next.js with Tailwind CSS for styling.
+
+Backend:Python (Flask or FastAPI) for crawler and API services.
+
+Crawler Engine:  BeautifulSoup / Playwright for web scraping.
+
+Database: MYSQL  (to temporarily store results & logs).
+
+Hosting:  DigitalOcean / Vercel (for scalability).
+
+2.2 Data Flow
+
+User enters domain(s).
+
+Backend crawler fetches and parses site content.
+
+Regex/email pattern matcher extracts valid emails.
+
+System cleans/validates email addresses (remove duplicates).
+
+Display results in UI and allow export.
+
+3. Functional Requirements
+3.1 User Input
+
+FR-1: Users can input single or multiple domains (comma/line separated).
+
+FR-2: Validate domain format before processing.
+
+3.2 Crawling & Extraction
+
+FR-3: Crawl the provided domain(s) up to a configurable depth.
+
+FR-4: Extract all email addresses using regex patterns.
+
+FR-5: Avoid duplicate email addresses.
+
+FR-6: Provide progress indicator while crawling.
+
+3.3 Results & Output
+
+FR-7: Display extracted emails in a structured table (Domain | Email | Page URL).
+
+FR-8: Allow users to export results as CSV/Excel.
+
+FR-9: Provide filter/search inside results table.
+
+3.4 Error Handling
+
+FR-10: Show errors for invalid domains.
+
+FR-11: Handle unreachable websites gracefully (timeout, 404, etc.).
+
+3.5 Security
+
+FR-12: CAPTCHA/Rate limiting to prevent abuse.
+
+FR-13: HTTPS encryption for all communications.
+
+4. Non-Functional Requirements
+
+Performance:
+
+Should handle up to 50 domains at once.
+
+Each crawl should complete in under 60 seconds per domain (configurable).
+
+Scalability:
+
+System should support adding multiple crawler workers.
+
+Reliability:
+
+Must retry failed requests up to 3 times.
+
+Usability:
+
+Simple, intuitive UI with clear feedback messages.
+
+Maintainability:
+
+Code should follow modular architecture for easy upgrades.
+
+5. UI/UX Requirements
+5.1 Landing Page
+
+Minimalist design.
+
+Input box for one or multiple domains.
+
+"Start Crawling" button.
+
+5.2 Results Page
+
+Progress bar or real-time updates (spinner + status message).
+
+Table view:
+
+Domain | Email | Page URL | Found On
+
+Search & filter options.
+
+Export buttons (CSV / Excel).
+
+5.3 Example UI Flow
+
+User enters:
+
+example.com  
+test.org  
+
+
+Clicks Start Extraction.
+
+Loading indicator with messages: “Crawling example.com...”.
+
+Results displayed in table format with download options.
+
+6. Future Enhancements
+
+User accounts & saved searches.
+
+API access for developers.
+
+Email verification (to check if email is valid/active).
+
+Scheduling recurring crawls.

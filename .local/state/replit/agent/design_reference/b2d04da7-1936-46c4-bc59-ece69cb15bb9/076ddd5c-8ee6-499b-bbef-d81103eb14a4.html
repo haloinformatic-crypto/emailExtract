@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Extractor - Professional Web Crawler Tool</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                fontFamily: {
+                    'inter': ['Inter', 'sans-serif'],
+                },
+                animation: {
+                    'spin-slow': 'spin 2s linear infinite',
+                    'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                }
+            }
+        }
+    };
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-50 font-inter min-h-screen">
+    <!-- @COMPONENT: Header -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-4">
+                <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-envelope text-white text-sm"></i>
+                    </div>
+                    <h1 class="text-xl font-semibold text-gray-900">Email Extractor</h1>
+                </div>
+                <nav class="flex items-center space-x-6">
+                    <button class="text-gray-600 hover:text-gray-900 transition-colors">
+                        <i class="fas fa-question-circle mr-2"></i>Help
+                    </button>
+                    <button class="text-gray-600 hover:text-gray-900 transition-colors">
+                        <i class="fas fa-history mr-2"></i>History
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+    <!-- @END_COMPONENT: Header -->
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- @COMPONENT: InputSection -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-8">
+            <div class="mb-6">
+                <h2 class="text-lg font-semibold text-gray-900 mb-2">Extract Email Addresses</h2>
+                <p class="text-gray-600 text-sm">Enter one or more website domains to crawl and extract publicly available email addresses.</p>
+            </div>
+            
+            <!-- @STATE: domains:string = '', isLoading:boolean = false, crawlDepth:number = 2 -->
+            <div class="space-y-4">
+                <div>
+                    <label for="domains" class="block text-sm font-medium text-gray-700 mb-2">
+                        Website Domains
+                        <span class="text-gray-400 font-normal">(one per line or comma-separated)</span>
+                    </label>
+                    <textarea 
+                        id="domains"
+                        data-bind="domains"
+                        data-mock="true"
+                        rows="4"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors resize-none"
+                        placeholder="example.com&#10;company.org&#10;website.net"
+                    >example.com
+company.org
+website.net</textarea>
+                    <p class="text-xs text-gray-500 mt-1">
+                        <i class="fas fa-info-circle mr-1"></i>
+                        Maximum 10 domains per extraction
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="crawlDepth" class="block text-sm font-medium text-gray-700 mb-2">
+                            Crawl Depth
+                        </label>
+                        <select 
+                            id="crawlDepth"
+                            data-bind="crawlDepth"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                        >
+                            <option value="1">1 Level (Homepage only)</option>
+                            <option value="2" selected>2 Levels (Recommended)</option>
+                            <option value="3">3 Levels (Thorough)</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label for="timeout" class="block text-sm font-medium text-gray-700 mb-2">
+                            Timeout (seconds)
+                        </label>
+                        <select 
+                            id="timeout"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                        >
+                            <option value="30">30 seconds</option>
+                            <option value="60" selected>60 seconds</option>
+                            <option value="90">90 seconds</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                    <button 
+                        id="startBtn"
+                        data-event="click:handleStartExtraction"
+                        data-implementation="Should validate domains and start crawling process"
+                        class="flex-1 sm:flex-none bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-lg font-medium transition-colors flex items-center justify-center"
+                    >
+                        <i class="fas fa-play mr-2"></i>
+                        Start Extraction
+                    </button>
+                    
+                    <button 
+                        id="validateBtn"
+                        data-event="click:handleValidateDomains"
+                        class="flex-1 sm:flex-none bg-gray-100 hover:bg-gray-200 text-gray-700 px-6 py-2.5 rounded-lg font-medium transition-colors flex items-center justify-center"
+                    >
+                        <i class="fas fa-check-circle mr-2"></i>
+                        Validate Only
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: InputSection -->
+
+        <!-- @COMPONENT: ProgressSection (conditionally visible) -->
+        <div id="progressSection" class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-8 hidden">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold text-gray-900">Extraction Progress</h3>
+                <button 
+                    id="stopBtn"
+                    data-event="click:handleStopExtraction"
+                    class="text-red-600 hover:text-red-700 text-sm font-medium transition-colors"
+                >
+                    <i class="fas fa-stop mr-1"></i>Stop
+                </button>
+            </div>
+            
+            <!-- Overall Progress -->
+            <div class="mb-6">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-sm font-medium text-gray-700">Overall Progress</span>
+                    <span class="text-sm text-gray-600" data-bind="progress.percentage" data-mock="true">45%</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2">
+                    <div class="bg-blue-600 h-2 rounded-full transition-all duration-500" style="width: 45%"></div>
+                </div>
+            </div>
+
+            <!-- Current Domain Status -->
+            <!-- @MAP: domains.map(domain => ( -->
+            <div class="space-y-3">
+                <div class="flex items-center justify-between p-3 bg-blue-50 rounded-lg border border-blue-100">
+                    <div class="flex items-center">
+                        <div class="animate-spin w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full mr-3"></div>
+                        <div>
+                            <p class="text-sm font-medium text-gray-900" data-mock="true">example.com</p>
+                            <p class="text-xs text-gray-600" data-mock="true">Crawling pages... (12/24)</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-sm font-semibold text-blue-600" data-mock="true">8 emails</p>
+                        <p class="text-xs text-gray-500" data-mock="true">found</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg border border-green-100">
+                    <div class="flex items-center">
+                        <i class="fas fa-check-circle text-green-600 mr-3"></i>
+                        <div>
+                            <p class="text-sm font-medium text-gray-900" data-mock="true">company.org</p>
+                            <p class="text-xs text-gray-600" data-mock="true">Completed successfully</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-sm font-semibold text-green-600" data-mock="true">15 emails</p>
+                        <p class="text-xs text-gray-500" data-mock="true">found</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-100">
+                    <div class="flex items-center">
+                        <i class="fas fa-clock text-gray-400 mr-3"></i>
+                        <div>
+                            <p class="text-sm font-medium text-gray-900" data-mock="true">website.net</p>
+                            <p class="text-xs text-gray-600" data-mock="true">Waiting...</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-sm text-gray-400" data-mock="true">-</p>
+                    </div>
+                </div>
+            </div>
+            <!-- @END_MAP )) -->
+
+            <!-- Stats Summary -->
+            <div class="grid grid-cols-3 gap-4 mt-6 pt-6 border-t border-gray-200">
+                <div class="text-center">
+                    <p class="text-2xl font-bold text-gray-900" data-bind="stats.totalEmails" data-mock="true">23</p>
+                    <p class="text-sm text-gray-600">Total Emails</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-2xl font-bold text-gray-900" data-bind="stats.uniqueEmails" data-mock="true">19</p>
+                    <p class="text-sm text-gray-600">Unique Emails</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-2xl font-bold text-gray-900" data-bind="stats.pagesCrawled" data-mock="true">156</p>
+                    <p class="text-sm text-gray-600">Pages Crawled</p>
+                </div>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: ProgressSection -->
+
+        <!-- @COMPONENT: ResultsSection -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-900">Extraction Results</h3>
+                        <p class="text-sm text-gray-600 mt-1">
+                            <span data-bind="results.length" data-mock="true">19</span> unique email addresses found from 
+                            <span data-bind="domains.length" data-mock="true">3</span> domains
+                        </p>
+                    </div>
+                    
+                    <div class="flex items-center gap-3">
+                        <div class="relative">
+                            <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                            <input 
+                                type="text" 
+                                placeholder="Search emails..."
+                                data-event="input:handleSearchResults"
+                                class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                            >
+                        </div>
+                        
+                        <div class="flex items-center gap-2">
+                            <button 
+                                data-event="click:handleExportCSV"
+                                data-implementation="Should export results as CSV file"
+                                class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center"
+                            >
+                                <i class="fas fa-download mr-2"></i>
+                                Export CSV
+                            </button>
+                            
+                            <div class="relative">
+                                <button 
+                                    id="filterBtn"
+                                    class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center"
+                                >
+                                    <i class="fas fa-filter mr-2"></i>
+                                    Filter
+                                </button>
+                                <!-- Filter Dropdown (hidden by default) -->
+                                <div id="filterDropdown" class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-10 hidden">
+                                    <div class="p-3">
+                                        <label class="flex items-center mb-2">
+                                            <input type="checkbox" class="mr-2" checked>
+                                            <span class="text-sm">Show all domains</span>
+                                        </label>
+                                        <label class="flex items-center mb-2">
+                                            <input type="checkbox" class="mr-2">
+                                            <span class="text-sm">Gmail only</span>
+                                        </label>
+                                        <label class="flex items-center">
+                                            <input type="checkbox" class="mr-2">
+                                            <span class="text-sm">Business emails only</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results Table -->
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50 border-b border-gray-200">
+                        <tr>
+                            <th class="text-left py-3 px-6 text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                <input type="checkbox" class="mr-2" data-event="change:handleSelectAll">
+                                Email Address
+                            </th>
+                            <th class="text-left py-3 px-6 text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                Domain
+                            </th>
+                            <th class="text-left py-3 px-6 text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                Found On Page
+                            </th>
+                            <th class="text-left py-3 px-6 text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                Status
+                            </th>
+                            <th class="text-center py-3 px-6 text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                Actions
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        <!-- @MAP: results.map(result => ( -->
+                        <tr class="hover:bg-gray-50 transition-colors" data-mock="true">
+                            <td class="py-4 px-6">
+                                <div class="flex items-center">
+                                    <input type="checkbox" class="mr-3" data-bind="result.selected">
+                                    <div>
+                                        <p class="text-sm font-medium text-gray-900" data-bind="result.email">contact@example.com</p>
+                                        <p class="text-xs text-gray-500" data-bind="result.extractedAt">Found 2 minutes ago</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-4 px-6">
+                                <span class="text-sm text-gray-900" data-bind="result.domain" data-mock="true">example.com</span>
+                            </td>
+                            <td class="py-4 px-6">
+                                <a 
+                                    href="#" 
+                                    data-bind="result.pageUrl"
+                                    class="text-sm text-blue-600 hover:text-blue-800 underline truncate block max-w-xs"
+                                    data-mock="true"
+                                >
+                                    https://example.com/contact
+                                </a>
+                            </td>
+                            <td class="py-4 px-6">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                    <i class="fas fa-check-circle mr-1"></i>
+                                    Valid
+                                </span>
+                            </td>
+                            <td class="py-4 px-6 text-center">
+                                <button 
+                                    class="text-gray-400 hover:text-gray-600 transition-colors"
+                                    data-event="click:handleCopyEmail"
+                                    title="Copy email"
+                                >
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            </td>
+                        </tr>
+
+                        <tr class="hover:bg-gray-50 transition-colors" data-mock="true">
+                            <td class="py-4 px-6">
+                                <div class="flex items-center">
+                                    <input type="checkbox" class="mr-3">
+                                    <div>
+                                        <p class="text-sm font-medium text-gray-900">info@company.org</p>
+                                        <p class="text-xs text-gray-500">Found 3 minutes ago</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-4 px-6">
+                                <span class="text-sm text-gray-900">company.org</span>
+                            </td>
+                            <td class="py-4 px-6">
+                                <a 
+                                    href="#" 
+                                    class="text-sm text-blue-600 hover:text-blue-800 underline truncate block max-w-xs"
+                                >
+                                    https://company.org/about-us
+                                </a>
+                            </td>
+                            <td class="py-4 px-6">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                    <i class="fas fa-check-circle mr-1"></i>
+                                    Valid
+                                </span>
+                            </td>
+                            <td class="py-4 px-6 text-center">
+                                <button 
+                                    class="text-gray-400 hover:text-gray-600 transition-colors"
+                                    title="Copy email"
+                                >
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            </td>
+                        </tr>
+
+                        <tr class="hover:bg-gray-50 transition-colors" data-mock="true">
+                            <td class="py-4 px-6">
+                                <div class="flex items-center">
+                                    <input type="checkbox" class="mr-3">
+                                    <div>
+                                        <p class="text-sm font-medium text-gray-900">support@company.org</p>
+                                        <p class="text-xs text-gray-500">Found 3 minutes ago</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-4 px-6">
+                                <span class="text-sm text-gray-900">company.org</span>
+                            </td>
+                            <td class="py-4 px-6">
+                                <a 
+                                    href="#" 
+                                    class="text-sm text-blue-600 hover:text-blue-800 underline truncate block max-w-xs"
+                                >
+                                    https://company.org/support
+                                </a>
+                            </td>
+                            <td class="py-4 px-6">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                    <i class="fas fa-exclamation-triangle mr-1"></i>
+                                    Unverified
+                                </span>
+                            </td>
+                            <td class="py-4 px-6 text-center">
+                                <button 
+                                    class="text-gray-400 hover:text-gray-600 transition-colors"
+                                    title="Copy email"
+                                >
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            </td>
+                        </tr>
+
+                        <tr class="hover:bg-gray-50 transition-colors" data-mock="true">
+                            <td class="py-4 px-6">
+                                <div class="flex items-center">
+                                    <input type="checkbox" class="mr-3">
+                                    <div>
+                                        <p class="text-sm font-medium text-gray-900">admin@website.net</p>
+                                        <p class="text-xs text-gray-500">Found 5 minutes ago</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-4 px-6">
+                                <span class="text-sm text-gray-900">website.net</span>
+                            </td>
+                            <td class="py-4 px-6">
+                                <a 
+                                    href="#" 
+                                    class="text-sm text-blue-600 hover:text-blue-800 underline truncate block max-w-xs"
+                                >
+                                    https://website.net/
+                                </a>
+                            </td>
+                            <td class="py-4 px-6">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                    <i class="fas fa-times-circle mr-1"></i>
+                                    Invalid
+                                </span>
+                            </td>
+                            <td class="py-4 px-6 text-center">
+                                <button 
+                                    class="text-gray-400 hover:text-gray-600 transition-colors"
+                                    title="Copy email"
+                                >
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            </td>
+                        </tr>
+
+                        <tr class="hover:bg-gray-50 transition-colors" data-mock="true">
+                            <td class="py-4 px-6">
+                                <div class="flex items-center">
+                                    <input type="checkbox" class="mr-3">
+                                    <div>
+                                        <p class="text-sm font-medium text-gray-900">john.doe@example.com</p>
+                                        <p class="text-xs text-gray-500">Found 6 minutes ago</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-4 px-6">
+                                <span class="text-sm text-gray-900">example.com</span>
+                            </td>
+                            <td class="py-4 px-6">
+                                <a 
+                                    href="#" 
+                                    class="text-sm text-blue-600 hover:text-blue-800 underline truncate block max-w-xs"
+                                >
+                                    https://example.com/team
+                                </a>
+                            </td>
+                            <td class="py-4 px-6">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                    <i class="fas fa-check-circle mr-1"></i>
+                                    Valid
+                                </span>
+                            </td>
+                            <td class="py-4 px-6 text-center">
+                                <button 
+                                    class="text-gray-400 hover:text-gray-600 transition-colors"
+                                    title="Copy email"
+                                >
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        <!-- @END_MAP )) -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="bg-gray-50 border-t border-gray-200 px-6 py-4">
+                <div class="flex items-center justify-between">
+                    <div class="text-sm text-gray-600">
+                        Showing <span class="font-medium">1</span> to <span class="font-medium">5</span> of <span class="font-medium">19</span> results
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button class="px-3 py-1 text-sm text-gray-500 hover:text-gray-700 transition-colors" disabled>
+                            <i class="fas fa-chevron-left mr-1"></i>Previous
+                        </button>
+                        <button class="px-3 py-1 text-sm bg-blue-600 text-white rounded">1</button>
+                        <button class="px-3 py-1 text-sm text-gray-700 hover:text-gray-900 transition-colors">2</button>
+                        <button class="px-3 py-1 text-sm text-gray-700 hover:text-gray-900 transition-colors">3</button>
+                        <button class="px-3 py-1 text-sm text-gray-700 hover:text-gray-900 transition-colors">
+                            Next<i class="fas fa-chevron-right ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: ResultsSection -->
+
+        <!-- @COMPONENT: ErrorNotifications (conditionally visible) -->
+        <div id="errorNotifications" class="fixed top-20 right-4 z-50 space-y-2" style="display: none;">
+            <div class="bg-red-50 border-l-4 border-red-400 p-4 rounded-r-lg shadow-lg max-w-sm">
+                <div class="flex">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-exclamation-triangle text-red-400"></i>
+                    </div>
+                    <div class="ml-3">
+                        <p class="text-sm text-red-800" data-mock="true">
+                            Failed to crawl "invalid-domain.xyz": Domain not reachable
+                        </p>
+                    </div>
+                    <div class="ml-auto pl-3">
+                        <button class="text-red-400 hover:text-red-600">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: ErrorNotifications -->
+
+    </main>
+
+    <!-- @COMPONENT: Footer -->
+    <footer class="bg-white border-t border-gray-200 mt-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div>
+                    <div class="flex items-center space-x-3 mb-4">
+                        <div class="w-6 h-6 bg-blue-600 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-envelope text-white text-xs"></i>
+                        </div>
+                        <h3 class="font-semibold text-gray-900">Email Extractor</h3>
+                    </div>
+                    <p class="text-sm text-gray-600">
+                        Professional web crawling tool for extracting publicly available email addresses from websites.
+                    </p>
+                </div>
+                
+                <div>
+                    <h4 class="font-medium text-gray-900 mb-3">Features</h4>
+                    <ul class="space-y-2 text-sm text-gray-600">
+                        <li><i class="fas fa-check text-green-500 mr-2"></i>Bulk domain processing</li>
+                        <li><i class="fas fa-check text-green-500 mr-2"></i>Real-time progress tracking</li>
+                        <li><i class="fas fa-check text-green-500 mr-2"></i>CSV export functionality</li>
+                        <li><i class="fas fa-check text-green-500 mr-2"></i>Email validation</li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="font-medium text-gray-900 mb-3">Support</h4>
+                    <ul class="space-y-2 text-sm text-gray-600">
+                        <li><a href="#" class="hover:text-gray-900 transition-colors">Documentation</a></li>
+                        <li><a href="#" class="hover:text-gray-900 transition-colors">API Reference</a></li>
+                        <li><a href="#" class="hover:text-gray-900 transition-colors">Contact Support</a></li>
+                        <li><a href="#" class="hover:text-gray-900 transition-colors">Privacy Policy</a></li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="border-t border-gray-200 pt-6 mt-8">
+                <p class="text-center text-sm text-gray-600">
+                    © 2024 Email Extractor. Built for professional use with respect for privacy and terms of service.
+                </p>
+            </div>
+        </div>
+    </footer>
+    <!-- @END_COMPONENT: Footer -->
+
+    <script>
+        (function() {
+            // TODO: Implement business logic, API calls, and state management
+            
+            // Mock interactive functionality for demonstration
+            document.addEventListener('DOMContentLoaded', function() {
+                const startBtn = document.getElementById('startBtn');
+                const progressSection = document.getElementById('progressSection');
+                const filterBtn = document.getElementById('filterBtn');
+                const filterDropdown = document.getElementById('filterDropdown');
+                
+                // Show progress section when start button is clicked (demo)
+                startBtn?.addEventListener('click', function() {
+                    progressSection?.classList.remove('hidden');
+                    startBtn.innerHTML = '<i class="fas fa-spinner animate-spin mr-2"></i>Extracting...';
+                    startBtn.disabled = true;
+                    
+                    // Simulate completion after delay (demo purposes only)
+                    setTimeout(() => {
+                        startBtn.innerHTML = '<i class="fas fa-play mr-2"></i>Start Extraction';
+                        startBtn.disabled = false;
+                    }, 5000);
+                });
+                
+                // Toggle filter dropdown
+                filterBtn?.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    filterDropdown?.classList.toggle('hidden');
+                });
+                
+                // Close filter dropdown when clicking outside
+                document.addEventListener('click', function() {
+                    filterDropdown?.classList.add('hidden');
+                });
+                
+                // Copy email functionality (demo)
+                document.querySelectorAll('[title="Copy email"]').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        // TODO: Implement actual copy to clipboard functionality
+                        const notification = document.createElement('div');
+                        notification.className = 'fixed top-24 right-4 bg-green-100 border border-green-400 text-green-700 px-4 py-2 rounded-lg shadow-lg z-50';
+                        notification.innerHTML = '<i class="fas fa-check mr-2"></i>Email copied to clipboard!';
+                        document.body.appendChild(notification);
+                        
+                        setTimeout(() => {
+                            notification.remove();
+                        }, 2000);
+                    });
+                });
+            });
+        })();
+    </script>
+</body>
+</html>
